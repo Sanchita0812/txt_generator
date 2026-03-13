@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caption File Generator · TXT Batch Export</title>
+  <meta name="description"
+    content="Paste a natural-language caption block, auto-parse it into .txt files, preview the results, and download everything as a ZIP archive instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #0d0f1a;
+      --surface: #131624;
+      --surface2: #1a1f35;
+      --surface3: #21284a;
+      --accent: #a78bfa;
+      --accent2: #38bdf8;
+      --text: #e2e8f0;
+      --text-muted: #7c8cb8;
+      --text-faint: #3f4b6e;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --border2: rgba(255, 255, 255, 0.06);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      --glass: rgba(255, 255, 255, 0.03);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 15% 10%, rgba(167, 139, 250, .08) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 85% 80%, rgba(56, 189, 248, .06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(167, 139, 250, .1);
+      border: 1px solid rgba(167, 139, 250, .2);
+      padding: .35rem .9rem;
+      border-radius: 99px;
+      margin-bottom: 1.25rem
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.9rem);
+      font-weight: 700;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #e2e8f0 40%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: .6rem
+    }
+
+    .subtitle {
+      font-size: .95rem;
+      color: var(--text-muted);
+      max-width: 520px;
+      margin: 0 auto
+    }
+
+    #validation-banner {
+      display: none;
+      background: rgba(251, 191, 36, .07);
+      border: 1px solid rgba(251, 191, 36, .3);
+      border-radius: var(--radius-sm);
+      padding: .85rem 1.1rem;
+      margin-bottom: 1.5rem;
+      font-size: .855rem;
+      color: var(--warning);
+      animation: slideDown .25s ease
+    }
+
+    #validation-banner.has-errors {
+      background: rgba(248, 113, 113, .07);
+      border-color: rgba(248, 113, 113, .3);
+      color: var(--danger)
+    }
+
+    #validation-banner ul {
+      padding-left: 1.2rem
+    }
+
+    #validation-banner li {
+      margin-top: .25rem
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      align-items: start
+    }
+
+    @media(max-width:750px) {
+      .main-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow)
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border2);
+      background: var(--glass)
+    }
+
+    .panel-title {
+      font-size: .82rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: .5rem
+    }
+
+    .panel-title svg {
+      width: 15px;
+      height: 15px;
+      opacity: .7
+    }
+
+    .panel-badge {
+      font-size: .72rem;
+      font-weight: 600;
+      background: rgba(167, 139, 250, .12);
+      color: var(--accent);
+      border: 1px solid rgba(167, 139, 250, .2);
+      padding: .18rem .6rem;
+      border-radius: 99px;
+      transition: all .2s
+    }
+
+    .textarea-wrap {
+      position: relative
+    }
+
+    #input-area {
+      width: 100%;
+      min-height: 420px;
+      max-height: 70vh;
+      resize: vertical;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 1.25rem;
+      font-family: 'Inter', monospace;
+      font-size: .875rem;
+      line-height: 1.7;
+      color: var(--text);
+      caret-color: var(--accent)
+    }
+
+    #input-area::placeholder {
+      color: var(--text-faint)
+    }
+
+    .char-counter {
+      position: absolute;
+      bottom: .6rem;
+      right: .9rem;
+      font-size: .7rem;
+      color: var(--text-faint);
+      pointer-events: none
+    }
+
+    .toolbar {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+      padding: 1rem 1.25rem;
+      border-top: 1px solid var(--border2);
+      background: var(--glass)
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      font-family: 'Inter', sans-serif;
+      font-size: .845rem;
+      font-weight: 600;
+      padding: .6rem 1.2rem;
+      border-radius: 99px;
+      border: none;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, opacity .15s;
+      white-space: nowrap
+    }
+
+    .btn:active {
+      transform: scale(.96)
+    }
+
+    .btn:disabled {
+      opacity: .35;
+      cursor: not-allowed
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(167, 139, 250, .3)
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 6px 28px rgba(167, 139, 250, .5);
+      transform: translateY(-1px)
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, var(--accent2), #0284c7);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, .25)
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      box-shadow: 0 6px 28px rgba(56, 189, 248, .45);
+      transform: translateY(-1px)
+    }
+
+    .btn-ghost {
+      background: var(--surface3);
+      color: var(--text-muted);
+      border: 1px solid var(--border2)
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, .12);
+      transform: translateY(-1px)
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-left: auto;
+      font-size: .8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none
+    }
+
+    .toggle {
+      width: 36px;
+      height: 20px;
+      background: var(--surface3);
+      border-radius: 99px;
+      position: relative;
+      transition: background .2s;
+      flex-shrink: 0;
+      border: 1px solid var(--border2)
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform .2s
+    }
+
+    .toggle.on {
+      background: var(--accent)
+    }
+
+    .toggle.on::after {
+      transform: translateX(16px)
+    }
+
+    #preview-list {
+      min-height: 420px;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: .75rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--surface3) transparent
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 360px;
+      gap: 1rem;
+      color: var(--text-faint);
+      font-size: .88rem;
+      text-align: center
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      opacity: .3
+    }
+
+    .file-card {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: .85rem 1rem;
+      margin-bottom: .55rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: .6rem;
+      align-items: start;
+      animation: fadeSlide .25s ease both;
+      transition: border-color .2s, box-shadow .2s
+    }
+
+    .file-card:hover {
+      border-color: rgba(167, 139, 250, .2);
+      box-shadow: 0 4px 16px rgba(167, 139, 250, .08)
+    }
+
+    .file-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(167, 139, 250, .18), rgba(56, 189, 248, .1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: .1rem
+    }
+
+    .file-icon svg {
+      width: 15px;
+      height: 15px;
+      color: var(--accent)
+    }
+
+    .file-info {
+      min-width: 0
+    }
+
+    .file-name {
+      font-size: .855rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: .25rem
+    }
+
+    .file-preview {
+      font-size: .75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4
+    }
+
+    .file-meta {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(167, 139, 250, .1);
+      border: 1px solid rgba(167, 139, 250, .15);
+      border-radius: 99px;
+      padding: .18rem .6rem;
+      white-space: nowrap;
+      align-self: center
+    }
+
+    .file-card.warn {
+      border-color: rgba(251, 191, 36, .25);
+      background: rgba(251, 191, 36, .04)
+    }
+
+    .file-card.warn .file-meta {
+      color: var(--warning);
+      background: rgba(251, 191, 36, .1);
+      border-color: rgba(251, 191, 36, .2)
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 1.5rem;
+      padding: .75rem 1.25rem;
+      border-top: 1px solid var(--border2);
+      font-size: .78rem;
+      color: var(--text-muted);
+      background: var(--glass);
+      flex-wrap: wrap
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: .35rem
+    }
+
+    .stat strong {
+      color: var(--text);
+      font-weight: 600
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid rgba(167, 139, 250, .12);
+      border-radius: 99px;
+      padding: .65rem 1.4rem;
+      font-size: .845rem;
+      font-weight: 500;
+      color: var(--text);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .5);
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), opacity .3s;
+      opacity: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: .5rem
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1
+    }
+
+    #toast svg {
+      width: 15px;
+      height: 15px
+    }
+
+    #toast.success svg {
+      color: var(--success)
+    }
+
+    #toast.error svg {
+      color: var(--danger)
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .spinning {
+      animation: spin .7s linear infinite
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header>
+      <div class="logo-badge">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+        Caption Generator
+      </div>
+      <h1>Batch .txt File Generator</h1>
+      <p class="subtitle">Paste your caption block below. Files are parsed live, previewed instantly, and exported as a
+        ZIP with one click.</p>
+    </header>
+
+    <div id="validation-banner" role="alert">
+      <strong>⚠ Warnings detected</strong>
+      <ul id="validation-list"></ul>
+    </div>
+
+    <div class="main-grid">
+      <!-- INPUT PANEL -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+            Input Block
+          </span>
+        </div>
+        <div class="textarea-wrap">
+          <textarea id="input-area" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Paste your caption block here…
+
+File Name: BALRAM_Pose0002.txt
+Content:
+
+balram, 1boy, solo, child, dark-skinned male…
+
+File Name: BALRAM_Pose0012.txt
+Content:
+
+balram, 1boy, solo, child, dark-skinned male…"></textarea>
+          <span id="char-counter" class="char-counter">0 chars</span>
+        </div>
+        <div class="toolbar">
+          <button id="btn-generate" class="btn btn-primary" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            Generate Files
+          </button>
+          <button id="btn-download" class="btn btn-secondary" type="button">
+            <svg id="download-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download ZIP
+          </button>
+          <button id="btn-clear" class="btn btn-ghost" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4h6v2" />
+            </svg>
+            Clear
+          </button>
+          <label class="toggle-wrap">
+            <div id="toggle-trim" class="toggle on"></div>
+            <span id="toggle-label">Auto-trim: On</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- PREVIEW PANEL -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Preview
+          </span>
+          <span id="file-badge" class="panel-badge" style="display:none">0 files</span>
+        </div>
+        <div id="preview-list"></div>
+        <div class="stats-bar">
+          <span class="stat">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <strong id="stat-files">0</strong>&nbsp;files
+          </span>
+          <span class="stat">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+            <strong id="stat-chars">0</strong>&nbsp;chars total
+          </span>
+          <span class="stat">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <strong id="stat-warnings">0</strong>&nbsp;warnings
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite">
+    <span id="toast-icon"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- JSZip from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM refs
+      var inputArea = document.getElementById('input-area');
+      var charCounter = document.getElementById('char-counter');
+      var btnGenerate = document.getElementById('btn-generate');
+      var btnDownload = document.getElementById('btn-download');
+      var btnClear = document.getElementById('btn-clear');
+      var toggleTrim = document.getElementById('toggle-trim');
+      var toggleLabel = document.getElementById('toggle-label');
+      var previewList = document.getElementById('preview-list');
+      var validationBanner = document.getElementById('validation-banner');
+      var validationList = document.getElementById('validation-list');
+      var toast = document.getElementById('toast');
+      var toastIcon = document.getElementById('toast-icon');
+      var toastMsg = document.getElementById('toast-msg');
+      var statFiles = document.getElementById('stat-files');
+      var statChars = document.getElementById('stat-chars');
+      var statWarnings = document.getElementById('stat-warnings');
+      var fileBadge = document.getElementById('file-badge');
+
+      // State
+      var parsedFiles = [];
+      var autoTrim = true;
+      var toastTimer = null;
+      var debounceTimer = null;
+
+      // ── Auto-trim toggle ──────────────────────────────
+      toggleTrim.addEventListener('click', function () {
+        autoTrim = !autoTrim;
+        toggleTrim.classList.toggle('on', autoTrim);
+        toggleLabel.textContent = autoTrim ? 'Auto-trim: On' : 'Auto-trim: Off';
+        if (parsedFiles.length) renderPreview(parsedFiles);
+      });
+
+      // ── Textarea events ───────────────────────────────
+      function onInputChange() {
+        var len = inputArea.value.length;
+        charCounter.textContent = len.toLocaleString() + ' chars';
+        debounceParse();
+      }
+
+      inputArea.addEventListener('input', onInputChange);
+      inputArea.addEventListener('change', onInputChange);
+      inputArea.addEventListener('keyup', onInputChange);
+      inputArea.addEventListener('paste', function () { setTimeout(onInputChange, 0); });
+
+      // ── Debounce ──────────────────────────────────────
+      function debounceParse() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(runParse, 300);
+      }
+
+      function runParse() {
+        parsedFiles = parseInput(inputArea.value);
+        updateStats();
+        renderValidation();
+        renderPreview(parsedFiles);
+        var hasFiles = parsedFiles.length > 0;
+        btnGenerate.disabled = !hasFiles;
+        btnDownload.disabled = !hasFiles;
+      }
+
+      // ── Parser ────────────────────────────────────────
+      function parseInput(raw) {
+        var results = [];
+        if (!raw || !raw.trim()) return results;
+
+        // Split on "File Name:" boundaries using a simple approach
+        var lines = raw.split('\n');
+        var entries = [];
+        var current = null;
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i];
+          if (/^\s*File Name\s*:/i.test(line)) {
+            if (current !== null) entries.push(current);
+            current = { header: line, rest: [] };
+          } else if (current !== null) {
+            current.rest.push(line);
+          }
+        }
+        if (current !== null) entries.push(current);
+
+        for (var e = 0; e < entries.length; e++) {
+          var entry = entries[e];
+          var warnings = [];
+
+          // Extract filename
+          var fnMatch = entry.header.match(/File Name\s*:\s*(.+)/i);
+          var filename = fnMatch ? fnMatch[1].trim() : '';
+          if (!filename) {
+            warnings.push('Missing filename after "File Name:"');
+            filename = 'unnamed_' + (results.length + 1) + '.txt';
+          } else if (filename.indexOf('.') === -1) {
+            filename += '.txt';
+            warnings.push('Auto-appended .txt → "' + filename + '"');
+          }
+
+          // Find "Content:" line in rest
+          var restText = entry.rest.join('\n');
+          var contentIdx = -1;
+          for (var r = 0; r < entry.rest.length; r++) {
+            if (/^\s*Content\s*:/i.test(entry.rest[r])) {
+              contentIdx = r;
+              break;
+            }
+          }
+
+          var content = '';
+          if (contentIdx === -1) {
+            warnings.push('No "Content:" marker found for this entry');
+          } else {
+            var afterContent = entry.rest.slice(contentIdx + 1).join('\n');
+            content = autoTrim ? afterContent.trim() : afterContent;
+            if (!content) warnings.push('Content section is empty');
+          }
+
+          results.push({ filename: filename, content: content, warnings: warnings });
+        }
+
+        return results;
+      }
+
+      // ── Stats ─────────────────────────────────────────
+      function updateStats() {
+        var totalChars = 0, totalWarns = 0;
+        for (var i = 0; i < parsedFiles.length; i++) {
+          totalChars += parsedFiles[i].content.length;
+          totalWarns += parsedFiles[i].warnings.length;
+        }
+        statFiles.textContent = parsedFiles.length;
+        statChars.textContent = totalChars.toLocaleString();
+        statWarnings.textContent = totalWarns;
+        fileBadge.textContent = parsedFiles.length + ' files';
+        fileBadge.style.display = parsedFiles.length ? '' : 'none';
+      }
+
+      // ── Validation ────────────────────────────────────
+      function renderValidation() {
+        var allWarnings = [];
+        for (var i = 0; i < parsedFiles.length; i++) {
+          var f = parsedFiles[i];
+          for (var w = 0; w < f.warnings.length; w++) {
+            allWarnings.push('[' + f.filename + '] ' + f.warnings[w]);
+          }
+        }
+        if (!allWarnings.length) {
+          validationBanner.style.display = 'none';
+          return;
+        }
+        validationList.innerHTML = allWarnings.map(function (w) {
+          return '<li>' + escapeHtml(w) + '</li>';
+        }).join('');
+        validationBanner.style.display = '';
+        var hasErrors = allWarnings.some(function (w) {
+          return w.indexOf('Missing') !== -1 || w.indexOf('No "Content:"') !== -1;
+        });
+        validationBanner.classList.toggle('has-errors', hasErrors);
+      }
+
+      // ── Preview ───────────────────────────────────────
+      function renderPreview(files) {
+        if (!files.length) {
+          previewList.innerHTML = emptyHTML();
+          return;
+        }
+        var html = '';
+        for (var i = 0; i < files.length; i++) {
+          var f = files[i];
+          var preview = escapeHtml(f.content.slice(0, 90)) + (f.content.length > 90 ? '…' : '');
+          var warnCls = f.warnings.length ? ' warn' : '';
+          html += '<div class="file-card' + warnCls + '" style="animation-delay:' + (i * 30) + 'ms">'
+            + '<div class="file-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>'
+            + '<div class="file-info"><div class="file-name" title="' + escapeHtml(f.filename) + '">' + escapeHtml(f.filename) + '</div>'
+            + '<div class="file-preview">' + (preview || '<em style="opacity:.5">empty</em>') + '</div></div>'
+            + '<span class="file-meta">' + f.content.length.toLocaleString() + ' chars</span>'
+            + '</div>';
+        }
+        previewList.innerHTML = html;
+      }
+
+      function emptyHTML() {
+        return '<div class="empty-state">'
+          + '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>'
+          + '<div><div style="font-weight:600;margin-bottom:.3rem;color:var(--text-muted)">Nothing parsed yet</div>'
+          + 'Paste your caption block on the left.</div></div>';
+      }
+
+      // ── Buttons ───────────────────────────────────────
+      btnGenerate.addEventListener('click', function () {
+        if (!parsedFiles.length) return;
+        showToast('success', parsedFiles.length + ' file' + (parsedFiles.length !== 1 ? 's' : '') + ' ready — click Download ZIP');
+        var cards = previewList.querySelectorAll('.file-card');
+        for (var i = 0; i < cards.length; i++) {
+          (function (card, delay) {
+            setTimeout(function () { card.style.borderColor = 'rgba(167,139,250,.5)'; }, delay);
+            setTimeout(function () { card.style.borderColor = ''; }, delay + 600);
+          })(cards[i], i * 50);
+        }
+      });
+
+      btnDownload.addEventListener('click', function () {
+        if (!parsedFiles.length) return;
+        if (typeof JSZip === 'undefined') {
+          showToast('error', 'JSZip not loaded — check internet connection');
+          return;
+        }
+        var icon = document.getElementById('download-icon');
+        icon.classList.add('spinning');
+        btnDownload.disabled = true;
+
+        var zip = new JSZip();
+        for (var i = 0; i < parsedFiles.length; i++) {
+          zip.file(parsedFiles[i].filename, parsedFiles[i].content);
+        }
+        zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }).then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'captions.zip';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('success', 'Downloaded captions.zip (' + parsedFiles.length + ' files)');
+        }).catch(function (err) {
+          showToast('error', 'ZIP failed: ' + err.message);
+        }).finally(function () {
+          icon.classList.remove('spinning');
+          btnDownload.disabled = !parsedFiles.length;
+        });
+      });
+
+      btnClear.addEventListener('click', function () {
+        inputArea.value = '';
+        parsedFiles = [];
+        charCounter.textContent = '0 chars';
+        updateStats();
+        renderValidation();
+        renderPreview([]);
+        btnGenerate.disabled = true;
+        btnDownload.disabled = true;
+        inputArea.focus();
+      });
+
+      // ── Toast ─────────────────────────────────────────
+      function showToast(type, message) {
+        clearTimeout(toastTimer);
+        toast.className = 'show ' + type;
+        toastIcon.innerHTML = type === 'success'
+          ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        toastMsg.textContent = message;
+        toastTimer = setTimeout(function () { toast.className = type; }, 3200);
+      }
+
+      // ── Utils ─────────────────────────────────────────
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ── Init ──────────────────────────────────────────
+      renderPreview([]);
+      btnGenerate.disabled = true;
+      btnDownload.disabled = true;
+
+    })();
+  </script>
+</body>
+
+</html>
